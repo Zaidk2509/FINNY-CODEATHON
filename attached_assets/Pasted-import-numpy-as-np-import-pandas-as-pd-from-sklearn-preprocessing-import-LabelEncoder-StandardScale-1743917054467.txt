@@ -1,0 +1,70 @@
+import numpy as np
+import pandas as pd
+from sklearn.preprocessing import LabelEncoder, StandardScaler
+from sklearn.model_selection import train_test_split
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense, Dropout
+from collections import defaultdict
+import random
+
+# ======================
+# 1. Configuration & Data Generation
+# ======================
+CATEGORY_ALLOCATIONS = {
+    'Food': 0.45,
+    'Transport': 0.15,
+    'Entertainment': 0.20,
+    'Shopping': 0.20
+}
+
+def generate_synthetic_data(num_samples=5000):
+    np.random.seed(42)
+    data = pd.DataFrame({
+        'amount_ratio': np.random.uniform(0.1, 2.5, num_samples),
+        'category': np.random.choice(list(CATEGORY_ALLOCATIONS.keys()), num_samples),
+        'transaction_count': np.random.randint(1, 15, num_samples),
+        'budget_remaining_ratio': np.random.uniform(0, 1.5, num_samples)
+    })
+
+    def label_expense(row):
+        base_prob = (0.6 * min(1, row['budget_remaining_ratio']) +
+                    0.3 * (1 / np.log(row['transaction_count'] + 1)) +
+                    0.1 * (1 - min(row['amount_ratio'], 1)))
+        return 'need' if random.random() < base_prob else 'want'
+
+    data['label'] = data.apply(label_expense, axis=1)
+    return data
+
+# ======================
+# 2. Data Preprocessing
+# ======================
+synthetic_data = generate_synthetic_data()
+le_category = LabelEncoder()
+
+# Prepare features with proper column names
+X = synthetic_data[['amount_ratio', 'category', 'transaction_count', 'budget_remaining_ratio']].copy()
+X['category'] = le_category.fit_transform(X['category'])
+y = LabelEncoder().fit_transform(synthetic_data['label'])
+
+# Scale features
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+# ======================
+# 3. Neural Network Model
+# ======================
+model = Sequential([
+    Dense(64, activation='relu', input_shape=(X_scaled.shape[1],)),
+    Dropout(0.3),
+    Dense(32, activation='relu'),
+    Dropout(0.2),
+    Dense(2, activation='sigmoid')
+])
+
+model.compile(optimizer='adam',
+              loss='sparse_categorical_crossentropy',
+              metrics=['accuracy'])
+
+# Train model
+X_train, X_test, y_train, y_test = train_test_split(X_scaled, y, test_size=0.2, random_state=42)
+model.fit(X_train, y_train, epochs=15, batch_size=32, validation_split=0.2, verbose=0)

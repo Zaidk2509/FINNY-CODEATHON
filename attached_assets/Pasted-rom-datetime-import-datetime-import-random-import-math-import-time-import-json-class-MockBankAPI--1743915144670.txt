@@ -1,0 +1,1026 @@
+rom datetime import datetime
+import random
+import math
+import time
+import json
+
+class MockBankAPI:
+    def __init__(self):
+        self.balance = 10000  # Starting balance
+        self.transactions = []
+        self.account_number = "1234-5678-9012"
+        
+    def get_balance(self):
+        """Simulate API call to get balance"""
+        time.sleep(0.5)  # Simulate network delay
+        return {
+            'status': 'success',
+            'balance': self.balance,
+            'account': self.account_number,
+            'timestamp': datetime.now().isoformat()
+        }
+    
+    def make_transaction(self, amount, transaction_type='debit'):
+        """Simulate API call for transaction"""
+        time.sleep(1)  # Simulate network delay
+        
+        if transaction_type == 'debit' and amount > self.balance:
+            return {
+                'status': 'error',
+                'message': 'Insufficient funds',
+                'balance': self.balance,
+                'timestamp': datetime.now().isoformat()
+            }
+        
+        if transaction_type == 'debit':
+            self.balance -= amount
+        else:  # credit
+            self.balance += amount
+            
+        transaction = {
+            'id': f"TXN-{len(self.transactions) + 1}",
+            'amount': amount,
+            'type': transaction_type,
+            'balance': self.balance,
+            'timestamp': datetime.now().isoformat()
+        }
+        
+        self.transactions.append(transaction)
+        return {
+            'status': 'success',
+            'transaction': transaction,
+            'message': f"Transaction successful: {transaction_type.upper()} ₹{amount}",
+            'balance': self.balance,
+            'timestamp': datetime.now().isoformat()
+        }
+    
+    def get_transaction_history(self, limit=10):
+        """Simulate API call to get transaction history"""
+        time.sleep(0.5)  # Simulate network delay
+        return {
+            'status': 'success',
+            'transactions': self.transactions[-limit:],
+            'timestamp': datetime.now().isoformat()
+        }
+
+def sigmoid(x):
+    return 1 / (1 + math.exp(-x))
+
+class Pet:
+    def __init__(self):
+        self.attributes = {
+            'happiness': 50,
+            'energy': 50,
+            'health': 50
+        }
+        self.mood = "😊"
+        self.mood_messages = {
+            'happy_need': [
+                "Yay! That's a smart purchase! 🌟",
+                "Taking care of necessities like a pro! 💫",
+                "You're doing great with essential spending! 🎯"
+            ],
+            'happy_save': [
+                "Look at those savings grow! 💰",
+                "We're getting closer to our goals! 🎉",
+                "High five for being budget-smart! ✋"
+            ],
+            'concerned_want': [
+                "Hmm... do we really need this? 🤔",
+                "Let's think about our savings goals! 💭",
+                "Maybe we could find a better deal? 🔍"
+            ],
+            'warning': [
+                "Careful with the budget! ⚠️",
+                "Let's try to save a bit more! 💡",
+                "Remember our savings goals! 🎯"
+            ]
+        }
+        self.update_mood()
+    
+    def update_mood(self):
+        avg_attr = sum(self.attributes.values()) / 3
+        if avg_attr >= 80:
+            self.mood = "🤩"  # Super happy
+        elif avg_attr >= 60:
+            self.mood = "😄"  # Happy
+        elif avg_attr >= 40:
+            self.mood = "😊"  # Content
+        elif avg_attr >= 20:
+            self.mood = "😕"  # Concerned
+        else:
+            self.mood = "😢"  # Sad
+    
+    def get_chat_message(self, is_need, amount, category):
+        if is_need:
+            return random.choice(self.mood_messages['happy_need'])
+        elif amount > 1000:  # Big expense
+            return random.choice(self.mood_messages['warning'])
+        else:
+            return random.choice(self.mood_messages['concerned_want'])
+    
+    def get_status(self):
+        status_emotes = {
+            'happiness': '❤️',
+            'energy': '⚡',
+            'health': '💪'
+        }
+        
+        status_str = f"\n{self.mood} Pet Status {self.mood}:\n"
+        for attr, value in self.attributes.items():
+            level = value // 20  # 0-5 levels
+            bonus = '✨' if value >= 80 else ('⭐' if value >= 60 else '')
+            status_str += f"{attr.title()}: {status_emotes[attr] * level} {bonus} [{value}%]\n"
+        return status_str
+
+class WeeklyBudgetTracker:
+    def __init__(self, weekly_budget, weekly_savings_goal):
+        self.weekly_budget = weekly_budget
+        self.weekly_savings_goal = weekly_savings_goal
+        self.current_savings = 0
+        self.bank_api = MockBankAPI()
+        # Define category limits
+        self.category_limits = {
+            'Food': {
+                'limit': weekly_budget * 0.3,  # 30% of weekly budget
+                'spent': 0,
+                'warning_threshold': 0.75,
+                'critical_threshold': 0.90,
+                'subcategory_limits': {
+                    'Groceries': {
+                        'limit': weekly_budget * 0.2,
+                        'spent': 0,
+                        'essential': True
+                    },
+                    'Restaurant': {
+                        'limit': weekly_budget * 0.1,
+                        'spent': 0,
+                        'essential': False
+                    }
+                }
+            },
+            'Transport': {
+                'limit': weekly_budget * 0.2,  # 20% of weekly budget
+                'spent': 0,
+                'warning_threshold': 0.75,
+                'critical_threshold': 0.90,
+                'subcategory_limits': {
+                    'Public': {
+                        'limit': weekly_budget * 0.1,
+                        'spent': 0,
+                        'essential': True
+                    },
+                    'Private': {
+                        'limit': weekly_budget * 0.1,
+                        'spent': 0,
+                        'essential': False
+                    }
+                }
+            },
+            'Entertainment': {
+                'limit': weekly_budget * 0.15,  # 15% of weekly budget
+                'spent': 0,
+                'warning_threshold': 0.75,
+                'critical_threshold': 0.90,
+                'subcategory_limits': {
+                    'Movies': {
+                        'limit': weekly_budget * 0.05,
+                        'spent': 0,
+                        'essential': False
+                    },
+                    'Streaming': {
+                        'limit': weekly_budget * 0.05,
+                        'spent': 0,
+                        'essential': False
+                    },
+                    'Events': {
+                        'limit': weekly_budget * 0.05,
+                        'spent': 0,
+                        'essential': False
+                    }
+                }
+            },
+            'Shopping': {
+                'limit': weekly_budget * 0.35,  # Increased to 35% after removing Bills
+                'spent': 0,
+                'warning_threshold': 0.75,
+                'critical_threshold': 0.90,
+                'subcategory_limits': {
+                    'Essentials': {
+                        'limit': weekly_budget * 0.2,
+                        'spent': 0,
+                        'essential': True
+                    },
+                    'Luxury': {
+                        'limit': weekly_budget * 0.15,
+                        'spent': 0,
+                        'essential': False
+                    }
+                }
+            }
+        }
+        self.total_spent = 0
+        self.current_week_expenses = []
+        self.start_date = datetime.now()
+        self.emergency_buffer = weekly_budget * 0.10
+        self.notifications = []
+        self.pet = Pet()
+
+    def process_transaction(self, amount, category, subcategory):
+        """Process a transaction through the mock bank API"""
+        # First check if we can afford it
+        can_afford, warnings, stress_level = self.can_afford_expense(amount, category, subcategory)
+        
+        if not can_afford:
+            print("\n❌ Transaction cancelled: Budget limits exceeded")
+            for warning in warnings:
+                print(warning)
+            return None
+            
+        # Try to make the transaction through bank API
+        result = self.bank_api.make_transaction(amount, 'debit')
+        
+        if result['status'] == 'error':
+            print(f"\n❌ Transaction failed: {result['message']}")
+            return None
+            
+        # Transaction successful, now classify and update budgets
+        is_need, probability = self.classify_transaction(amount, category, subcategory)
+        
+        # Update category spending
+        self.update_category_spending(amount, category, subcategory)
+        
+        # Update pet mood
+        self.update_pet_mood_from_transaction(is_need, probability, amount, category)
+        
+        # Show transaction details
+        print(f"\n✅ Transaction successful!")
+        print(f"Transaction ID: {result['transaction']['id']}")
+        print(f"Amount: ₹{amount:.2f}")
+        print(f"Category: {category} → {subcategory}")
+        print(f"Type: {'🔒 NEED' if is_need else '💫 WANT'}")
+        print(f"New Balance: ₹{result['balance']:.2f}")
+        
+        # Show any warnings
+        if warnings:
+            print("\n⚠️ Budget Warnings:")
+            for warning in warnings:
+                print(warning)
+        
+        return result['transaction']
+
+    def update_category_spending(self, amount, category, subcategory):
+        """Update category and subcategory spending"""
+        if category in self.category_limits:
+            self.category_limits[category]['spent'] += amount
+            if subcategory in self.category_limits[category]['subcategory_limits']:
+                self.category_limits[category]['subcategory_limits'][subcategory]['spent'] += amount
+        self.total_spent += amount
+        
+        # Add to expenses list
+        self.current_week_expenses.append({
+            'date': datetime.now(),
+            'category': category,
+            'subcategory': subcategory,
+            'amount': amount
+        })
+
+    def can_afford_expense(self, amount, category, subcategory):
+        """Check if an expense can be afforded and return appropriate warnings."""
+        if amount <= 0:
+            return True, [], 0
+        
+        warnings = []
+        stress_level = 0  # Track how much this expense will stress the pet
+        
+        # Check total budget
+        if self.total_spent + amount > self.weekly_budget:
+            stress_level += 30  # Major stress for exceeding total budget
+            warnings.append(f"🚨 WARNING: This expense would exceed your weekly budget by ₹{round(self.total_spent + amount - self.weekly_budget)}")
+        
+        # Check category limit
+        if category in self.category_limits:
+            cat_data = self.category_limits[category]
+            cat_spent = cat_data['spent']
+            cat_limit = cat_data['limit']
+            
+            if cat_spent + amount > cat_limit:
+                stress_level += 20  # Significant stress for exceeding category budget
+                warnings.append(f"⚠️ WARNING: This would exceed your {category} budget by ₹{round(cat_spent + amount - cat_limit)}")
+            
+            # Check subcategory limit
+            if subcategory in cat_data['subcategory_limits']:
+                subcat_data = cat_data['subcategory_limits'][subcategory]
+                subcat_spent = subcat_data['spent']
+                subcat_limit = subcat_data['limit']
+                
+                if subcat_spent + amount > subcat_limit:
+                    if not subcat_data['essential']:
+                        stress_level += 15  # Moderate stress for exceeding non-essential subcategory
+                        warnings.append(f"⚠️ WARNING: This would exceed your {subcategory} budget by ₹{round(subcat_spent + amount - subcat_limit)}")
+                    else:
+                        stress_level += 5  # Minor stress even for essential items
+                        warnings.append(f"ℹ️ Note: Exceeding {subcategory} budget, but it's essential")
+        
+        return True, warnings, stress_level
+
+    def classify_transaction(self, amount, category, subcategory):
+        """Binary classification of transaction using sigmoid function."""
+        # Special cases - always needs
+        if (category == 'Food' and subcategory == 'Groceries') or \
+           (category == 'Bills' and subcategory == 'Utilities'):
+            return True, 0.95  # High confidence need
+        
+        # Special cases - always wants
+        if category == 'Entertainment':
+            return False, 0.95  # High confidence want
+        
+        # Normalize amount based on category budget
+        daily_budget = self.category_limits[category]['limit'] / 7
+        amount_ratio = amount / daily_budget
+        
+        # Base weights for different factors
+        weights = {
+            'amount_ratio': 0.4,
+            'category_essential': 0.3,
+            'subcategory_essential': 0.3
+        }
+        
+        # Get category essential ratio
+        category_essential = 0.7 if category in ['Food', 'Bills'] else 0.3
+        
+        # Get subcategory factor
+        subcategory_essential = 0.5  # default value
+        if subcategory in self.category_limits[category]['subcategory_limits']:
+            subcat_data = self.category_limits[category]['subcategory_limits'][subcategory]
+            subcategory_essential = 0.8 if subcat_data['essential'] else 0.2
+        
+        # Calculate weighted sum
+        z = (weights['amount_ratio'] * (1 - amount_ratio) +
+             weights['category_essential'] * category_essential +
+             weights['subcategory_essential'] * subcategory_essential)
+        
+        # Apply sigmoid
+        probability = sigmoid(z * 2 - 1)  # Scale to get better distribution
+        
+        # Invert decision for low confidence needs
+        if probability < 0.4:  # If confidence is low, invert the decision
+            return not (probability > 0.5), 1 - probability
+        
+        return probability > 0.5, probability
+
+    def update_pet_mood_from_transaction(self, is_need, probability, amount, category):
+        """Update pet mood based on transaction classification."""
+        if is_need:
+            # Reward good spending
+            happiness_boost = 10 if probability > 0.8 else 5
+            energy_boost = 8 if probability > 0.8 else 4
+            
+            self.pet.attributes['happiness'] = min(100, self.pet.attributes['happiness'] + happiness_boost)
+            self.pet.attributes['energy'] = min(100, self.pet.attributes['energy'] + energy_boost)
+            self.pet.attributes['health'] = min(100, self.pet.attributes['health'] + 5)
+            
+            # Get encouraging message
+            chat_message = self.pet.get_chat_message(True, amount, category)
+            print(f"\n{self.pet.mood} Pet: {chat_message}")
+            
+            if all(value >= 80 for value in self.pet.attributes.values()):
+                print("🌟 AMAZING! Your pet is thriving with your smart spending! 🌟")
+        else:
+            # Penalties for wants, especially for entertainment
+            if category == 'Entertainment':
+                self.pet.attributes['happiness'] = max(0, self.pet.attributes['happiness'] - 8)
+                self.pet.attributes['energy'] = max(0, self.pet.attributes['energy'] - 5)
+            else:
+                self.pet.attributes['happiness'] = max(0, self.pet.attributes['happiness'] - 3)
+                self.pet.attributes['energy'] = max(0, self.pet.attributes['energy'] - 2)
+            
+            # Get advice message
+            chat_message = self.pet.get_chat_message(False, amount, category)
+            print(f"\n{self.pet.mood} Pet: {chat_message}")
+        
+        self.pet.update_mood()
+
+    def add_expense(self, date, category, subcategory, amount):
+        """Add an expense with classification and pet mood updates."""
+        can_afford, warnings, stress_level = self.can_afford_expense(amount, category, subcategory)
+        
+        # Classify transaction
+        is_need, probability = self.classify_transaction(amount, category, subcategory)
+        
+        # Update pet mood
+        self.update_pet_mood_from_transaction(is_need, probability, amount, category)
+        
+        status = {
+            'warnings': warnings,
+            'stress_level': stress_level,
+            'remaining_weekly': self.weekly_budget - self.total_spent - amount,
+            'can_proceed': True,
+            'budget_impact': {
+                'total_exceeded': (self.total_spent + amount) > self.weekly_budget,
+                'category_exceeded': False,
+                'subcategory_exceeded': False
+            },
+            'classification': {
+                'is_need': is_need,
+                'probability': probability
+            }
+        }
+        
+        expense_date = datetime.strptime(date, '%Y-%m-%d')
+        
+        # Reset if it's a new week
+        if (expense_date - self.start_date).days >= 7:
+            self._reset_weekly_tracking()
+            self.start_date = expense_date
+        
+        # Update spending
+        self.total_spent += amount
+        self.current_week_expenses.append({
+            'date': expense_date,
+            'category': category,
+            'subcategory': subcategory,
+            'amount': amount
+        })
+        
+        # Update category spending and track exceeded budgets
+        if category in self.category_limits:
+            cat_data = self.category_limits[category]
+            cat_data['spent'] += amount
+            
+            # Check if category budget is exceeded
+            if cat_data['spent'] > cat_data['limit']:
+                status['budget_impact']['category_exceeded'] = True
+            
+            # Update subcategory spending
+            if subcategory in cat_data['subcategory_limits']:
+                subcat_data = cat_data['subcategory_limits'][subcategory]
+                subcat_data['spent'] += amount
+                
+                # Check if subcategory budget is exceeded
+                if subcat_data['spent'] > subcat_data['limit']:
+                    status['budget_impact']['subcategory_exceeded'] = True
+        
+        # Add warnings based on thresholds
+        self._check_budget_thresholds(status)
+        
+        return status
+
+    def _check_budget_thresholds(self, status):
+        """Check various budget thresholds and add warnings."""
+        # Check total budget usage
+        total_percentage = (self.total_spent / self.weekly_budget) * 100
+        
+        if total_percentage >= 90:
+            status['warnings'].append(f"🚨 CRITICAL: Total budget at {round(total_percentage)}%!")
+        elif total_percentage >= 75:
+            status['warnings'].append(f"⚠️ WARNING: Total budget at {round(total_percentage)}%")
+        
+        # Check category thresholds
+        for category, cat_data in self.category_limits.items():
+            cat_spent = cat_data['spent']
+            cat_limit = cat_data['limit']
+            cat_percentage = (cat_spent / cat_limit) * 100
+            
+            if cat_percentage >= cat_data['critical_threshold'] * 100:
+                status['warnings'].append(f"🚨 CRITICAL: {category} budget at {round(cat_percentage)}%!")
+            elif cat_percentage >= cat_data['warning_threshold'] * 100:
+                status['warnings'].append(f"⚠️ WARNING: {category} budget at {round(cat_percentage)}%")
+            
+            # Check subcategory thresholds
+            for subcat, subcat_data in cat_data['subcategory_limits'].items():
+                subcat_spent = subcat_data['spent']
+                subcat_limit = subcat_data['limit']
+                subcat_percentage = (subcat_spent / subcat_limit) * 100
+                
+                if subcat_percentage >= 90:
+                    status['warnings'].append(
+                        f"{'🚨' if not subcat_data['essential'] else '⚠️'} "
+                        f"{subcat} budget at {round(subcat_percentage)}%!"
+                    )
+
+    def get_weekly_summary(self):
+        """Get detailed weekly budget summary."""
+        summary = {
+            'total_spent': self.total_spent,
+            'remaining_budget': self.weekly_budget - self.total_spent,
+            'percentage_used': (self.total_spent / self.weekly_budget) * 100,
+            'emergency_buffer_remaining': max(0, self.emergency_buffer - self.total_spent),
+            'current_savings': self.current_savings,
+            'savings_goal_progress': (self.current_savings / self.weekly_savings_goal) * 100 if self.weekly_savings_goal > 0 else 0,
+            'categories': {}
+        }
+        
+        for category, cat_data in self.category_limits.items():
+            cat_spent = cat_data['spent']
+            cat_limit = cat_data['limit']
+            
+            summary['categories'][category] = {
+                'spent': cat_spent,
+                'limit': cat_limit,
+                'remaining': cat_limit - cat_spent,
+                'percentage': (cat_spent / cat_limit * 100) if cat_limit > 0 else 0,
+                'status': self._get_status_indicator(cat_spent, cat_limit),
+                'subcategories': {}
+            }
+            
+            for subcategory, subcat_data in cat_data['subcategory_limits'].items():
+                subcat_spent = subcat_data['spent']
+                subcat_limit = subcat_data['limit']
+                
+                summary['categories'][category]['subcategories'][subcategory] = {
+                    'spent': subcat_spent,
+                    'limit': subcat_limit,
+                    'remaining': subcat_limit - subcat_spent,
+                    'percentage': (subcat_spent / subcat_limit * 100) if subcat_limit > 0 else 0,
+                    'status': self._get_status_indicator(subcat_spent, subcat_limit),
+                    'essential': subcat_data['essential']
+                }
+        
+        return summary
+
+    def _get_status_indicator(self, spent, limit):
+        """Get a visual status indicator based on spending percentage."""
+        percentage = (spent / limit * 100) if limit > 0 else 0
+        if percentage >= 90:
+            return "🔴"  # Critical
+        elif percentage >= 75:
+            return "🟡"  # Warning
+        else:
+            return "🟢"  # Good
+
+    def _reset_weekly_tracking(self):
+        """Reset all tracking for a new week."""
+        self.total_spent = 0
+        self.current_week_expenses = []
+        self.current_savings = 0  # Reset savings for new week
+        for category in self.category_limits:
+            self.category_limits[category]['spent'] = 0
+            for subcategory in self.category_limits[category]['subcategory_limits']:
+                self.category_limits[category]['subcategory_limits'][subcategory]['spent'] = 0
+        self.notifications = []
+
+    def update_savings(self, amount):
+        """Update current savings and check against goal."""
+        self.current_savings += amount
+        if self.current_savings >= self.weekly_savings_goal:
+            print(f"\n🎉 Congratulations! You've reached your weekly savings goal of ₹{self.weekly_savings_goal}!")
+            print(f"Current savings: ₹{self.current_savings}")
+        elif self.current_savings >= self.weekly_savings_goal * 0.75:
+            print(f"\n💪 You're getting close to your savings goal! ({self.current_savings}/{self.weekly_savings_goal})")
+
+class SavePet:
+    def __init__(self, name):
+        self.name = name
+        self.happiness = 100
+        self.energy = 100
+        self.level = 1
+        self.exp = 0
+        self.exp_to_level = 100
+        self.savings_streak = 0
+        self.total_savings = 0
+        self.achievements = set()
+        self.mood_states = {
+            'happy': ['(｡◕‿◕｡)', '(◕‿◕✿)', '(づ｡◕‿‿◕｡)づ'],
+            'neutral': ['(・_・)', '(￣▽￣)', '(─‿‿─)'],
+            'concerned': ['(；一_一)', '(￣ヘ￣)', '(→_→)'],
+            'sad': ['(╥﹏╥)', '(｡•́︿•̀｡)', '(┬┬﹏┬┬)']
+        }
+        self.tips = {
+            'overspending': [
+                "Maybe we could cook together at home instead?",
+                "I know a great place for budget-friendly shopping!",
+                "Let's make a shopping list next time!"
+            ],
+            'good_saving': [
+                "You're doing great! Keep it up!",
+                "We make such a great savings team!",
+                "Look how much we've saved together!"
+            ],
+            'streak': [
+                "What an amazing savings streak!",
+                "We're unstoppable together!",
+                "High five for being budget-smart!"
+            ]
+        }
+        self.last_interaction = datetime.now()
+
+    def get_mood(self):
+        if self.happiness >= 80:
+            return random.choice(self.mood_states['happy'])
+        elif self.happiness >= 60:
+            return random.choice(self.mood_states['neutral'])
+        elif self.happiness >= 40:
+            return random.choice(self.mood_states['concerned'])
+        else:
+            return random.choice(self.mood_states['sad'])
+
+    def react_to_expense(self, amount, category, is_need, budget_status):
+        mood = self.get_mood()
+        print(f"\n{self.name}: {mood}")
+        
+        # Calculate happiness impact based on stress level
+        stress_level = budget_status.get('stress_level', 0)
+        happiness_change = 0
+        energy_change = 0
+        
+        if is_need:
+            print(f"🐾 {self.name}: Taking care of necessities!")
+            happiness_change = 5  # Base happiness for necessities
+            energy_change = 5
+        else:
+            happiness_change = -5  # Base penalty for non-necessities
+            energy_change = -5
+        
+        # Apply stress impacts
+        if stress_level > 0:
+            # Happiness impacts
+            if stress_level >= 30:  # Major budget violation
+                happiness_change -= 20
+                energy_change -= 15
+                print(f"😰 {self.name}: *looks very worried* This is really stretching our budget...")
+                print(random.choice(self.tips['overspending']))
+            elif stress_level >= 20:  # Significant budget violation
+                happiness_change -= 15
+                energy_change -= 10
+                print(f"😟 {self.name}: *seems concerned* We need to be more careful with our spending...")
+            elif stress_level >= 15:  # Moderate budget violation
+                happiness_change -= 10
+                energy_change -= 5
+                print(f"😕 {self.name}: *shifts uncomfortably* This is a bit over our budget...")
+            else:  # Minor budget violation
+                happiness_change -= 5
+                energy_change -= 2
+                print(f"🤔 {self.name}: Well, at least it's essential...")
+        
+        # Apply changes with bounds
+        self.happiness = max(0, min(100, self.happiness + happiness_change))
+        self.energy = max(0, min(100, self.energy + energy_change))
+        
+        # Show pet's status changes
+        if happiness_change < 0 or energy_change < 0:
+            print(f"\n📊 Pet Status Changes:")
+            if happiness_change < 0:
+                print(f"Happiness: {'❤️' * (self.happiness // 10)} ({happiness_change})")
+            if energy_change < 0:
+                print(f"Energy: {'⚡' * (self.energy // 10)} ({energy_change})")
+        
+        # Critical status warnings
+        if self.happiness <= 30 or self.energy <= 30:
+            print(f"\n🚨 {self.name} is not doing well! Please try to stick to the budget!")
+            if self.happiness <= 30:
+                print(f"Happiness is very low! ({self.happiness}%)")
+            if self.energy <= 30:
+                print(f"Energy is very low! ({self.energy}%)")
+        
+        # Add some exp for learning from mistakes
+        if stress_level > 0:
+            self.exp += 5  # Small exp gain for learning from overspending
+        
+        # Check for level up
+        if self.exp >= self.exp_to_level:
+            self.level_up()
+
+    def level_up(self):
+        self.level += 1
+        self.exp = 0
+        self.exp_to_level = self.level * 100
+        print(f"\n🌟 {self.name} LEVELED UP! 🌟")
+        print(f"Level {self.level} achieved! New abilities unlocked!")
+        
+        # Grant level-based rewards
+        if self.level == 2:
+            print("🎉 New Achievement: Budget Buddy - Now I can give more detailed savings tips!")
+        elif self.level == 3:
+            print("🎉 New Achievement: Savings Sage - I can now predict monthly spending patterns!")
+        elif self.level == 5:
+            print("🎉 New Achievement: Money Master - Unlocked advanced financial insights!")
+
+    def update_streak(self, saved_amount):
+        if saved_amount > 0:
+            self.savings_streak += 1
+            self.total_savings += saved_amount
+            if self.savings_streak % 7 == 0:
+                print(f"\n🔥 {self.name}: Amazing! {self.savings_streak} days saving streak!")
+                print(random.choice(self.tips['streak']))
+                self.happiness = min(100, self.happiness + 15)
+                self.exp += 25
+        else:
+            if self.savings_streak > 0:
+                print(f"\n😿 {self.name}: Aww, we lost our {self.savings_streak} day streak...")
+                print("But don't worry! We can start a new one tomorrow!")
+            self.savings_streak = 0
+
+    def daily_interaction(self):
+        current_time = datetime.now()
+        hours_since_last = (current_time - self.last_interaction).total_seconds() / 3600
+        
+        if hours_since_last > 24:
+            self.happiness = max(0, self.happiness - 10)
+            self.energy = max(0, self.energy - 10)
+            days_missed = int(hours_since_last / 24)
+            print(f"\n😿 {self.name}: I missed you! It's been {days_missed} days...")
+        
+        self.last_interaction = current_time
+
+    def check_achievements(self, total_saved, consistent_days):
+        achievements = []
+        
+        # Savings milestones
+        if total_saved >= 10000 and "Saver10K" not in self.achievements:
+            achievements.append("🏆 Saver10K: Saved ₹10,000!")
+            self.achievements.add("Saver10K")
+        
+        # Streak achievements
+        if consistent_days >= 30 and "MonthStreak" not in self.achievements:
+            achievements.append("🏆 Monthly Master: 30 days consistent saving!")
+            self.achievements.add("MonthStreak")
+        
+        # Level achievements
+        if self.level >= 5 and "SavingsPro" not in self.achievements:
+            achievements.append("🏆 Savings Pro: Reached Level 5!")
+            self.achievements.add("SavingsPro")
+        
+        return achievements
+
+class GameifiedExpenseTracker:
+    def __init__(self):
+        self.classifier = RandomForestClassifier(n_estimators=100, random_state=42)
+        self.pet = None
+        self.weekly_budget = 0
+        self.weekly_savings_goal = 0
+        self.budget_tracker = None
+        self.last_category_state = {}
+
+    def initialize_game(self):
+        print("🎮 Welcome to SavePet - Your Financial Adventure! 🐾")
+        print("=" * 60)
+        pet_name = input("🐱 Choose a name for your financial companion: ")
+        self.pet = SavePet(pet_name)
+        print(f"\n{self.pet.name}: {random.choice(self.pet.mood_states['happy'])} Hi! I'm excited to help you save money!")
+        
+        while True:
+            try:
+                self.weekly_budget = float(input("\n💰 Enter your weekly budget (₹): "))
+                self.weekly_savings_goal = float(input("🎯 Enter your weekly savings goal (₹): "))
+                if self.weekly_savings_goal <= 0 or self.weekly_budget <= 0:
+                    raise ValueError("Goals and budgets must be positive")
+                if self.weekly_savings_goal >= self.weekly_budget:
+                    raise ValueError("Weekly savings goal should be less than weekly budget")
+                break
+            except ValueError as e:
+                print(f"Error: {str(e)}")
+
+        print(f"\n{self.pet.name}: Great goals! I'll help you stay on track! {random.choice(self.pet.mood_states['happy'])}")
+        self.budget_tracker = WeeklyBudgetTracker(self.weekly_budget, self.weekly_savings_goal)
+        # Initialize last category state
+        self.last_category_state = self._get_current_category_state()
+
+    def _get_current_category_state(self):
+        """Get current state of all categories and subcategories."""
+        state = {}
+        for category, cat_data in self.budget_tracker.category_limits.items():
+            state[category] = {
+                'spent': cat_data['spent'],
+                'subcategories': {
+                    subcat: subcat_data['spent']
+                    for subcat, subcat_data in cat_data['subcategory_limits'].items()
+                }
+            }
+        return state
+
+    def _has_category_changes(self):
+        """Check if there have been changes in category spending."""
+        current_state = self._get_current_category_state()
+        has_changes = current_state != self.last_category_state
+        if has_changes:
+            self.last_category_state = current_state
+        return has_changes
+
+    def track_expense(self, amount, category, subcategory):
+        # Determine if expense is a need or want before adding it
+        is_need = (
+            category in self.budget_tracker.category_limits and
+            subcategory in self.budget_tracker.category_limits[category]['subcategory_limits'] and
+            self.budget_tracker.category_limits[category]['subcategory_limits'][subcategory]['essential']
+        )
+
+        # Display expense classification
+        print(f"\n📋 Expense Classification:")
+        print(f"Category: {category} → {subcategory}")
+        print(f"Type: {'🔒 NEED' if is_need else '💫 WANT'}")
+        
+        # Check if expense can be afforded
+        status = self.budget_tracker.add_expense(
+            datetime.now().strftime('%Y-%m-%d'),
+            category,
+            subcategory,
+            amount
+        )
+
+        if not status['can_proceed']:
+            print("\n❌ Cannot proceed with this expense:")
+            for warning in status['warnings']:
+                print(warning)
+            return status
+
+        # Display warnings if any
+        if status['warnings']:
+            print("\n⚠️ Budget Warnings:")
+            for warning in status['warnings']:
+                print(warning)
+
+        # Pet reaction
+        self.pet.react_to_expense(amount, category, is_need, status)
+
+        # Update savings tracking
+        remaining_budget = status['remaining_weekly']
+        if remaining_budget > 0:
+            self.pet.update_streak(remaining_budget)
+
+        # Check for achievements
+        achievements = self.pet.check_achievements(
+            self.pet.total_savings,
+            self.pet.savings_streak
+        )
+        if achievements:
+            print("\n🎉 New Achievements Unlocked!")
+            for achievement in achievements:
+                print(achievement)
+
+        # Show remaining balance after transaction
+        remaining_balance = self.budget_tracker.weekly_budget - self.budget_tracker.total_spent
+        print(f"\n💼 Remaining Balance: ₹{remaining_balance:.2f}")
+        print(f"Total Spent: ₹{self.budget_tracker.total_spent:.2f}")
+        print(f"Weekly Budget: ₹{self.budget_tracker.weekly_budget:.2f}")
+
+        return status
+
+    def display_status(self):
+        """Display enhanced status with budget information."""
+        print("\n📊 Current Status:")
+        print("=" * 60)
+        print(f"Pet: {self.pet.name} {self.pet.get_mood()}")
+        print(f"Level: {self.pet.level} (EXP: {self.pet.exp}/{self.pet.exp_to_level})")
+        print(f"Happiness: {'❤️' * (self.pet.happiness // 10)}")
+        print(f"Energy: {'⚡' * (self.pet.energy // 10)}")
+        print(f"Savings Streak: 🔥 {self.pet.savings_streak} days")
+        print(f"Total Savings: ₹{round(self.pet.total_savings)}")
+        
+        # Get budget summary
+        summary = self.budget_tracker.get_weekly_summary()
+        
+        # Display overall budget status
+        print("\n💰 Weekly Budget Status:")
+        print(f"Budget: ₹{round(self.budget_tracker.weekly_budget)}")
+        print(f"Spent: ₹{round(summary['total_spent'])} ({round(summary['percentage_used'])}%)")
+        print(f"Remaining: ₹{round(summary['remaining_budget'])}")
+        print(f"Emergency Buffer: ₹{round(summary['emergency_buffer_remaining'])}")
+        
+        # Display category breakdown only if there are changes
+        if self._has_category_changes():
+            print("\n📑 Category Breakdown (Updated):")
+            for category, cat_data in summary['categories'].items():
+                print(f"\n{cat_data['status']} {category}:")
+                print(f"  Spent: ₹{round(cat_data['spent'])} / ₹{round(cat_data['limit'])} ({round(cat_data['percentage'])}%)")
+                print(f"  Remaining: ₹{round(cat_data['remaining'])}")
+                
+                print("  Subcategories:")
+                for subcat, subcat_data in cat_data['subcategories'].items():
+                    essential_tag = "🔒" if subcat_data['essential'] else "💫"
+                    print(f"    {subcat_data['status']} {essential_tag} {subcat}:")
+                    print(f"      Spent: ₹{round(subcat_data['spent'])} / ₹{round(subcat_data['limit'])} ({round(subcat_data['percentage'])}%)")
+                    print(f"      Remaining: ₹{round(subcat_data['remaining'])}")
+
+def main():
+    print("\n💰 Welcome to Your Financial Tracker! 💰")
+    print("=" * 40)
+    
+    try:
+        weekly_budget = float(input("\nEnter weekly budget (₹): "))
+        weekly_savings_goal = float(input("Enter weekly savings goal (₹): "))
+        if weekly_budget <= 0 or weekly_savings_goal <= 0:
+            raise ValueError("Budget and savings goal must be positive numbers")
+        if weekly_savings_goal >= weekly_budget:
+            raise ValueError("Weekly savings goal should be less than weekly budget")
+            
+        tracker = WeeklyBudgetTracker(weekly_budget, weekly_savings_goal)
+        
+        # Show initial bank balance
+        balance = tracker.bank_api.get_balance()
+        print(f"\n💳 Bank Account: {balance['account']}")
+        print(f"Current Balance: ₹{balance['balance']:.2f}")
+        
+        while True:
+            print(f"\n{'='*40}")
+            print(f"📅 {datetime.now().strftime('%Y-%m-%d %H:%M')}")
+            print(tracker.pet.get_status())
+            
+            # Display savings progress
+            summary = tracker.get_weekly_summary()
+            print(f"\n💰 Savings Progress: ₹{summary['current_savings']:.2f}/₹{weekly_savings_goal:.2f} ({summary['savings_goal_progress']:.1f}%)")
+            
+            print("\n📝 Options:")
+            print("1. Make a transaction")
+            print("2. Add to savings")
+            print("3. View transaction history")
+            print("4. Check balance")
+            print("5. Exit")
+            
+            choice = input("\nChoose option (1-5): ").strip()
+            
+            if choice == "1":
+                try:
+                    amount = float(input("\n💰 Enter amount (₹): "))
+                    if amount <= 0:
+                        print("⚠️ Amount must be positive!")
+                        continue
+                    
+                    print("\nAvailable Categories:")
+                    print("1. Food 🍜")
+                    print("2. Transport 🚌")
+                    print("3. Entertainment 🎮")
+                    print("4. Shopping 🛍️")
+                    
+                    category_choice = input("\nChoose category (1-4): ").strip()
+                    category_map = {
+                        "1": "Food",
+                        "2": "Transport",
+                        "3": "Entertainment",
+                        "4": "Shopping"
+                    }
+                    
+                    if category_choice not in category_map:
+                        print("⚠️ Invalid category choice!")
+                        continue
+                    
+                    category = category_map[category_choice]
+                    
+                    print(f"\nAvailable Subcategories for {category}:")
+                    subcategories = list(tracker.category_limits[category]['subcategory_limits'].keys())
+                    for i, subcat in enumerate(subcategories, 1):
+                        emoji = "🔒" if tracker.category_limits[category]['subcategory_limits'][subcat]['essential'] else "💫"
+                        print(f"{i}. {subcat} {emoji}")
+                    
+                    subcat_choice = input(f"\nChoose subcategory (1-{len(subcategories)}): ").strip()
+                    if not subcat_choice.isdigit() or int(subcat_choice) not in range(1, len(subcategories) + 1):
+                        print("⚠️ Invalid subcategory choice!")
+                        continue
+                    
+                    subcategory = subcategories[int(subcat_choice) - 1]
+                    
+                    # Process the transaction
+                    transaction = tracker.process_transaction(amount, category, subcategory)
+                    
+                except ValueError:
+                    print("⚠️ Please enter a valid amount!")
+                    continue
+                    
+            elif choice == "2":
+                try:
+                    amount = float(input("\n💰 Enter amount to save (₹): "))
+                    if amount <= 0:
+                        print("⚠️ Amount must be positive!")
+                        continue
+                    
+                    # Try to process saving through bank API
+                    result = tracker.bank_api.make_transaction(amount, 'debit')
+                    if result['status'] == 'success':
+                        tracker.update_savings(amount)
+                        print(f"\n💰 Added ₹{amount:.2f} to savings!")
+                        print(f"New Balance: ₹{result['balance']:.2f}")
+                    else:
+                        print(f"\n❌ Couldn't save: {result['message']}")
+                    
+                except ValueError:
+                    print("⚠️ Please enter a valid amount!")
+                    continue
+                    
+            elif choice == "3":
+                # Show transaction history
+                history = tracker.bank_api.get_transaction_history()
+                print("\n📜 Recent Transactions:")
+                for txn in reversed(history['transactions']):
+                    print(f"\nID: {txn['id']}")
+                    print(f"Type: {txn['type'].upper()}")
+                    print(f"Amount: ₹{txn['amount']:.2f}")
+                    print(f"Balance: ₹{txn['balance']:.2f}")
+                    print(f"Date: {datetime.fromisoformat(txn['timestamp']).strftime('%Y-%m-%d %H:%M')}")
+                    
+            elif choice == "4":
+                # Check balance
+                balance = tracker.bank_api.get_balance()
+                print(f"\n💳 Current Balance: ₹{balance['balance']:.2f}")
+                print(f"Account: {balance['account']}")
+                
+            elif choice == "5":
+                print("\n👋 Thank you for using the Financial Tracker!")
+                break
+                
+    except KeyboardInterrupt:
+        print("\n\nThank you for using the Financial Tracker! 👋")
+    except Exception as e:
+        print(f"\n⚠️ An error occurred: {str(e)}")
+
+if __name__ == "__main__":
+    main()
